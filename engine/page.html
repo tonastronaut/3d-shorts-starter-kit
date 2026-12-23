@@ -1,0 +1,23 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Preview</title>
+<style>
+  @font-face { font-family: Kit; font-weight: 700; src: url(/third-party/inter/Inter-700.woff2); }
+  html, body { margin: 0; height: 100%; background: #111; color: #ddd; font: 15px system-ui, sans-serif; }
+  body { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+  canvas { height: calc(100vh - 70px); aspect-ratio: 9 / 16; }
+  #bar { display: none; gap: 12px; align-items: center; width: min(600px, 92vw); }
+  #bar input { flex: 1; }
+</style>
+<canvas id="picture"></canvas>
+<div id="bar"><button id="play">Pause</button><input id="time" type="range" min="0" step="0.01"><span id="clock"></span></div>
+<script>
+  // Any mistake in a scene goes back to the terminal in plain text.
+  const report = text => fetch('/error', { method: 'POST', body: text });
+  addEventListener('error', e => report(e.error?.stack || `${e.message || 'A file could not be loaded'} ${e.filename || ''}:${e.lineno || ''}`));
+  addEventListener('unhandledrejection', e => report(e.reason?.stack || String(e.reason)));
+</script>
+<script type="importmap">
+  { "imports": { "three": "/third-party/three/three.module.js", "three/addons/": "/third-party/three/addons/" } }
+</script>
+<script type="module" src="./stage.js"></script>
