@@ -39,7 +39,7 @@ this folder and say: *"Run node kit.mjs check and help me install what is missin
 node kit.mjs render same-jump
 ```
 
-After a minute or two (longer on an old laptop) the video is in `output/same-jump/same-jump.mp4`: 22 seconds, 1080 x 1920,
+After a few minutes (longer on an old laptop) the video is in `output/same-jump/same-jump.mp4`: 22 seconds, 1080 x 1920,
 with captions, music and sound. How high could you jump on Earth, on the Moon, and on a very small moon of Mars?
 
 In a hurry? Add `--draft` for a small, quick one.
@@ -62,6 +62,13 @@ node kit.mjs preview my-jump
 This plays it in your browser with a slider, without sound.
 
 ## 4. Make your own
+
+The kit has parts for most subjects, all made in code: skies and light by name, materials like rock, wood, metal, skin and
+lava, blocks of ground cut open, water, smoke, fire, trees, buildings, and a way to sculpt animals and organs.
+
+![The ready-made parts](engine/parts.jpg)
+
+Your assistant knows where to find them. You just say what you want to see.
 
 Good first ideas are about **one thing you can see**, with **one surprise**: something falling, growing, getting closer,
 being compared. Faces, crowds and detailed rooms are hard; leave them for later.
@@ -91,7 +98,7 @@ move the captions and the pictures to match it."* The music makes room for you b
 
 ## What this kit is not
 
-It has no voice, no editor and no ready-made characters beyond the astronaut. The Earth in the sky is made of random
+It has no voice, no editor, and only two characters: an astronaut and a simple person. The Earth in the sky is made of random
 clouds and land, not a map. And notes do not make an idea good. That part is yours.
 
 ## License

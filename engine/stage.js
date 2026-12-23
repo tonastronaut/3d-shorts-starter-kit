@@ -1,11 +1,10 @@
 // The stage: draws one moment of a short, whichever moment is asked for.
 // Everything is worked out from the time alone, so frame 200 looks the same whether you jump to it or play up to it.
 import * as THREE from 'three';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { SOFT, shared } from './base.js';
+import { finish } from './finish.js';
 
 const query = new URLSearchParams(location.search), name = query.get('short');
 const scale = Number(query.get('scale') || (query.get('preview') ? 0.5 : 1));
@@ -19,23 +18,29 @@ await document.fonts.load('700 80px Kit');
 // ---------------------------------------------------------------- the 3D picture
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
 renderer.setSize(W * scale, H * scale, false);
-renderer.shadowMap.enabled = true;
+renderer.shadowMap.enabled = true; renderer.localClippingEnabled = true;
+renderer.debug.onShaderError = (gl, program, vertex, fragment) => { throw new Error('A material could not be built by the graphics card:\n' + [vertex, fragment].map(s => gl.getShaderInfoLog(s)).join('\n')); };
 renderer.shadowMap.type = THREE.PCFShadowMap;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-const room = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.03).texture;   // something for shiny things to reflect
+const reflect = new THREE.PMREMGenerator(renderer), room = reflect.fromScene(new RoomEnvironment(), 0.03).texture;   // something for shiny things to reflect
 
-const target = new THREE.WebGLRenderTarget(W * scale, H * scale, { type: THREE.HalfFloatType, samples: 8 });
-const composer = new EffectComposer(renderer, target);
-const pass = new RenderPass(new THREE.Scene(), new THREE.PerspectiveCamera());
-const bloom = new UnrealBloomPass(new THREE.Vector2(W * scale / 2, H * scale / 2), 0.3, 0.5, 1.9);
-composer.addPass(pass); composer.addPass(bloom); composer.addPass(new OutputPass());
+const [w, h] = [Math.round(W * scale), Math.round(H * scale)];
+const solid = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 8, depthTexture: new THREE.DepthTexture(w, h, THREE.UnsignedIntType) });
+const whole = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: false });
+const bloom = new UnrealBloomPass(new THREE.Vector2(w / 2, h / 2), 0.3, 0.5, 1.9);
+const last = finish(w, h, solid, whole);
+shared.depth.value = solid.depthTexture; shared.screen.value.set(w, h);
 
 const shots = buildShots({ timeline, room });
 for (const shot of shots) {
+  const { scene } = shot, look = scene.userData.look;
   shot.camera ??= new THREE.PerspectiveCamera(35, W / H, 0.1, 6000);
   shot.camera.aspect = W / H;
-  shot.scene.environment ??= room;
-  shot.scene.environmentIntensity = shot.reflections ?? 0.35;
+  if (look && !look.room && !scene.environment) {        // outdoors, shiny things reflect their own sky
+    const alone = new THREE.Scene(); alone.add(look.dome); scene.environment = reflect.fromScene(alone, 0, 0.1, 100).texture; scene.add(look.dome);
+  }
+  scene.environment ??= room;
+  scene.environmentIntensity = shot.reflections ?? look?.reflections ?? (look ? 0.5 : 0.35);
+  scene.traverse(o => { for (const m of [o.material].flat()) if (m?.isMeshStandardMaterial && !m.envMap && m.envMapIntensity !== 1) { m.envMap = scene.environment; m.envMapIntensity *= scene.environmentIntensity; } });
 }
 
 // ---------------------------------------------------------------- words on the picture
@@ -118,7 +123,28 @@ function writer(camera) {
 
 // ---------------------------------------------------------------- one moment
 const shade = pen.createRadialGradient(W / 2, H * 0.48, H * 0.3, W / 2, H * 0.48, H * 0.66);
-shade.addColorStop(0, 'rgba(0,0,10,0)'); shade.addColorStop(1, 'rgba(0,0,10,0.42)');
+shade.addColorStop(0, 'rgba(0,0,10,0)'); shade.addColorStop(1, 'rgba(0,0,10,0.36)');
+const LIGHT = shared.light.value.clone(), LIT = shared.lightColor.value.clone(), SHADED = shared.shadeColor.value.clone();
+
+/** First the solid things with their shadows, then smoke and sparks over them, then glow, focus and color. */
+function draw(shot, t) {
+  const { scene, camera } = shot, look = scene.userData.look, { background, fog } = scene;
+  shared.clock.value = t; shared.near.value = camera.near; shared.far.value = camera.far; shared.caustics.value = look?.caustics || 0;
+  shared.light.value.copy(look?.way || LIGHT); shared.lightColor.value.copy(look?.sunColor || LIT); shared.shadeColor.value.copy(look?.shadeColor || SHADED);
+  shared.fogNear.value = fog?.near ?? 1e8; shared.fogFar.value = fog?.far ?? 2e8; if (fog) shared.fogColor.value.copy(fog.color);
+  scene.updateMatrixWorld(); scene.traverse(o => o.userData.tick?.(camera));
+
+  camera.layers.set(0); renderer.autoClear = true; renderer.shadowMap.autoUpdate = true;
+  renderer.setRenderTarget(solid); renderer.render(scene, camera);
+  last.contact(renderer, camera, shot.contact ?? 1);
+  const picture = last.focus(renderer, camera, shot);
+  camera.layers.set(SOFT); renderer.autoClear = false; renderer.shadowMap.autoUpdate = false; scene.background = null;
+  renderer.setRenderTarget(picture); renderer.render(scene, camera);
+  scene.background = background; camera.layers.set(0); renderer.autoClear = true;
+  bloom.strength = shot.glow ?? look?.glow ?? 0.3;
+  if (bloom.strength > 0) bloom.render(renderer, null, picture);
+  last.color(renderer, picture, { look, shot, t });
+}
 
 function show(t) {
   now = t;
@@ -126,17 +152,34 @@ function show(t) {
   shot.camera.up.set(0, 1, 0);
   shot.update(t - shot.from, t);
   shot.camera.updateProjectionMatrix(); shot.camera.updateMatrixWorld();
-  renderer.toneMappingExposure = shot.exposure ?? 1;
-  bloom.strength = shot.glow ?? 0.3;
-  pass.scene = shot.scene; pass.camera = shot.camera;
-  composer.render();
+  draw(shot, t);
   if (renderer.getContext().isContextLost()) throw new Error('The graphics card ran out of room (WebGL context lost). Use fewer or simpler things, or --draft.');
   pen.setTransform(scale, 0, 0, scale, 0, 0);
   pen.drawImage(renderer.domElement, 0, 0, W, H);
   pen.fillStyle = shade; pen.fillRect(0, 0, W, H);
+  if (!query.get('preview')) emptiness(shot, t);
   findCaption(t);
   shot.words?.(writer(shot.camera), t - shot.from, t);
   title(t); captions(t);
+}
+
+/** Says so, once a shot, when most of a picture is one flat color or nearly black. */
+const tiny = Object.assign(document.createElement('canvas'), { width: 27, height: 48 }).getContext('2d', { willReadFrequently: true }), checked = new Map();
+function emptiness(shot, t) {
+  if (Math.floor(t * 2) === checked.get(shot)) return;
+  checked.set(shot, Math.floor(t * 2));
+  tiny.imageSmoothingQuality = 'high'; tiny.drawImage(canvas, 0, 0, 27, 48);
+  const d = tiny.getImageData(0, 0, 27, 48).data, n = shots.indexOf(shot) + 1; let flat = 0, light = 0;
+  for (let y = 1; y < 47; y++) for (let x = 1; x < 26; x++) {
+    const i = (y * 27 + x) * 4; let most = 0;
+    for (const j of [-4, 4, -108, 108]) most = Math.max(most, Math.abs(d[i] - d[i + j]) + Math.abs(d[i + 1] - d[i + j + 1]) + Math.abs(d[i + 2] - d[i + j + 2]));
+    if (most < 9) flat++; light += (d[i] + d[i + 1] + d[i + 2]) / 3;
+  }
+  flat /= 46 * 25; light /= 46 * 25;
+  if (flat > 0.62 && !told.has(`empty${n}`)) { told.add(`empty${n}`); note(`shot ${n} (${t.toFixed(1)} s): ${Math.round(flat * 100)}% of the picture is nearly one flat color. Go closer, or put something there`); }
+  const look = shot.scene.userData.look, tall = look ? 2 * shot.camera.position.distanceTo(look.at) * Math.tan(shot.camera.fov * Math.PI / 360) : 0;
+  if (look && tall > look.reach * 3.2 && !told.has(`reach${n}`)) { told.add(`reach${n}`); note(`shot ${n} (${t.toFixed(1)} s): the picture is about ${Math.round(tall)} m tall, but the look's reach is ${look.reach}: shadows end at a straight edge. Raise reach to about ${Math.round(tall / 2)}`); }
+  if (light < 24 && !told.has(`dark${n}`)) { told.add(`dark${n}`); note(`shot ${n} (${t.toFixed(1)} s) is very dark: hard to see on a phone outdoors`); }
 }
 
 // ---------------------------------------------------------------- playing it, or handing the pictures back

@@ -91,6 +91,12 @@ every draft. These are lessons, not laws: break one when the short is better for
   shadows, or a brighter background. Look at every dark shot on a phone.
 - **The payoff is the darkest shot.** *Ours: the most beautiful moment was a gray smear.* → The best moment gets the most
   light and the most screen.
+- **Empty picture.** *Ours: a cutaway that was a flat dark slab, and half a screen of one color.* → Go closer until the subject
+  fills two thirds of the width. Then something behind it, and something in the air.
+- **One picture stretched over everything.** *Ours: the same blotchy lava, repeating, for eight seconds.* → A pattern may not
+  repeat where you can see it, and its size must fit the thing: small on small things.
+- **Fire, smoke and water made of solid shapes.** *Ours: ash like a heap of round rocks, lava like neon tape.* → They need soft
+  edges, light inside, and movement. If it could be plasticine, it is wrong.
 - **Plastic look.** One flat color, perfectly smooth. *Ours: an asteroid that looked like a bread roll, and flying earth
   that looked like balls of clay.* → Uneven color, fine bumps, broken edges, small pieces instead of big ones.
 - **Space with haze in it.** A black sky with a soft glowing cloud round the sun looks like dust. → Without air: hard shadows,
@@ -178,12 +184,14 @@ Do this on every draft. Be the viewer first and the engineer second. Do not be k
 1. **Look.** A picture for every second across the whole video, then every fifth of a second through each cut and each big
    movement, then full-size pictures of anything with small text. Never judge a video from its code.
 2. **Swipe test.** You are on a phone, tired, and this came up by itself. At which second do you swipe? Why?
-3. **Mute test.** With the sound off, can you say what it was about and how it ended?
-4. **Then go through sections 1 to 9** and write down what fails, each with its second.
-5. **Give it a number out of ten** and the *three* changes that would help most, in order. More than three is a list
+3. **Poster test.** Take each shot's best picture. Would somebody stop scrolling for this one alone? Name the weakest three and
+   say what a film would show there instead: closer, lit from the side, with more in it.
+4. **Mute test.** With the sound off, can you say what it was about and how it ended?
+5. **Then go through sections 1 to 9** and write down what fails, each with its second.
+6. **Give it a number out of ten** and the *three* changes that would help most, in order. More than three is a list
    nobody follows.
-6. **Say what works**, so that nobody fixes it away.
-7. **Say what you did not check**: anything you could not hear, could not see, or only guessed.
+7. **Say what works**, so that nobody fixes it away.
+8. **Say what you did not check**: anything you could not hear, could not see, or only guessed.
 
 Write every note like this: *second, what is there, what should be there, the exact change.*
 "12.7-19.3 s: the captions run across her head. They should be in the empty sky. Move them up, or lower the camera."

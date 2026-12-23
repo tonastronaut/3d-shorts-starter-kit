@@ -9,8 +9,9 @@ your own work before you show it.
 ## What is here
 - `kit.mjs`: the one command. `node kit.mjs` lists what it does. No `npm install` is needed.
 - `shorts/<name>/timeline.js`: words, times, sounds, physics. `shorts/<name>/scene.js`: the pictures, one shot per place.
-- `engine/things.js`: astronaut, ground, craters, planets, stars, grass, stones, clouds, ruler. All made in code. Read what is
-  there before you make something new, and put new things there if a second short could use them.
+- `engine/parts.jpg` and `engine/PARTS.md`: ready-made parts for almost any subject. **Look at the picture and read the list
+  before you write a scene.** Sky and light by name, 30 materials, sculpted bodies, blocks cut open, water, smoke, fire,
+  trees, buildings, people. They all come from `/engine/things.js`; you rarely need to read the engine's code.
 - `engine/stage.js`: draws one moment, writes the captions and labels. `engine/sound.mjs`: makes the music and the effects.
 - `output/<name>/`: what comes out. It can be deleted at any time.
 
@@ -24,6 +25,17 @@ your own work before you show it.
    You cannot hear it: ask them to play it with the sound on.
 6. "Worth a look" lines after a command are worth looking at, not always worth obeying.
 
+## Make it beautiful
+- Every shot starts with `look(...)`. Every thing gets a `surface(...)`: no plain `MeshStandardMaterial` in one flat color on
+  anything big. Smoke, fire, sparks and water come from the kit, never from balls or flat orange.
+- Look up what the subject really looks like (its parts, proportions, colors), then build it: `sculpt` or `loft` for living and
+  organic things, several parts with small details for machines. A shape nobody can name is not finished.
+- Fill the frame: subject about two thirds of its width, something behind it, something near or in the air.
+- Change place, size or angle at every shot: wide, close, inside. At least one shot is so close that it fills the picture.
+- Contrast sells: warm against cool, a light subject on a darker ground, light from the side.
+- Then open the sheet and ask of every picture: **would somebody stop scrolling for this?** Take the weakest three and make
+  them better, twice, before you render. Open two or three moments at full size too: the sheet hides poor detail.
+
 ## Rules of this engine
 - A picture depends only on its time `t`. No running totals, no `Math.random()`: use `random(seed)`.
 - 1 unit = 1 meter, +y is up, the astronaut faces +z, so the camera stands at positive z.
@@ -33,7 +45,7 @@ your own work before you show it.
 - Take times from `at` and gravity from `pull` in `timeline.js`, so that picture, words and sound move together. After you
   change either, read every caption again: numbers said in words do not change by themselves.
 - Changing a color of the astronaut: `astronaut({ suit: '#2e9b4a', trim: '#ffd23f' })`, in each shot of the short.
-- The "Worth a look" lines only know about words and labels. Whether an object runs through a label, you have to see.
+- The "Worth a look" lines know about words, empty or dark pictures and shadows that stop. Whether an object runs through a label, you have to see.
 - Models: `.glb` files work through three.js's GLTFLoader, which is not included (it is in the three.js download, under
   `examples/jsm/loaders`). Only use models, sounds and fonts whose license allows it, and write down where they came from.
 

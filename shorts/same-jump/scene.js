@@ -1,12 +1,10 @@
 // WHAT IS SEEN. One shot per place. Each shot has its own scene and camera, and an `update(t)` that puts everything
 // where it belongs t seconds after the shot began. `words` writes on the picture.
 import * as THREE from 'three';
-import { astronaut, clamp, cloud, craters, fill, grass, ground, lerp, many, noise, planet, puff, rough, ruler, sky, smooth, stars, stones, sun } from '/engine/things.js';
+import { astronaut, clamp, cloud, craters, forest, grass, ground, lerp, look, many, mix, noise, planet, puff, rough, ruler, smooth, stones } from '/engine/things.js';
 import { PUSH, airTime, at, highest, pull } from './timeline.js';
 
 export default () => [earth(), moon(), phobos()];
-
-const mix = (a, b, k) => new THREE.Color(a).lerp(new THREE.Color(b), clamp(k));
 
 /** Puts the astronaut where it is `s` seconds after leaving the ground, with a body that crouches, reaches, tucks and lands. Gives the height. */
 function jumping(figure, s, gravity) {
@@ -24,26 +22,20 @@ function jumping(figure, s, gravity) {
 // ---------------------------------------------------------------- Earth: a meadow in the morning
 function earth() {
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, 1, 0.1, 6000);
-  scene.background = sky(['#2f7fe0', '#6db4f5', '#cfe9fb', '#f6efd8', '#f6efd8']); scene.fog = new THREE.Fog('#cfe3ee', 30, 330);
+  look(scene, 'day', { from: [5, 7, 6], reach: 6, clouds: 0.3 });
   const land = (x, z) => { const d = Math.hypot(x, z); return smooth(d, 12, 90) * (9 + 13 * rough(x / 60, z / 60)) + 0.12 * noise(x / 3, z / 3) * smooth(d, 1.5, 6); };
-  scene.add(ground({ radius: 9000, height: land, bump: 0.5, color: (x, z) => mix('#4c8a34', '#9cc552', 0.5 + 0.6 * rough(x / 14, z / 14)) }), grass({ height: land }));
+  scene.add(ground({ radius: 9000, height: land, kind: 'grass', color: (x, z) => mix('#4c8a34', '#9cc552', 0.5 + 0.6 * rough(x / 14, z / 14)) }), grass({ height: land }));
   scene.add(many(260, new THREE.SphereGeometry(0.035, 10, 8), new THREE.MeshStandardMaterial({ roughness: 0.7 }), (i, r, d, c) => {           // flowers
     const a = r() * 6.3, out = 1 + 11 * Math.sqrt(r()), x = Math.cos(a) * out, z = 2 - Math.abs(Math.sin(a) * out);      // none right in front of the camera
     d.position.set(x, land(x, z) + 0.13 + 0.07 * r(), z); d.scale.y = 0.6; c.set(['#ffffff', '#ffd23f', '#ff7aa8'][Math.floor(r() * 3)]);
   }, 4));
-  const spots = Array.from({ length: 60 }, (_, i) => { const a = Math.PI * (1.02 + 0.96 * (i * 0.618 % 1)), out = 20 + 75 * (i * 0.377 % 1); return [Math.cos(a) * out, Math.sin(a) * out]; });
-  scene.add(many(60, new THREE.CylinderGeometry(0.16, 0.26, 2, 10), new THREE.MeshStandardMaterial({ color: '#7a5337', roughness: 1 }), (i, r, d) => { const [x, z] = spots[i]; d.position.set(x, land(x, z) + 0.8, z); }));
-  scene.add(many(300, new THREE.IcosahedronGeometry(1, 3), new THREE.MeshStandardMaterial({ roughness: 1 }), (i, r, d, c) => {                 // leaves, five balls a tree
-    const [x, z] = spots[Math.floor(i / 5)], k = i % 5;
-    d.position.set(x + (r() - 0.5) * 1.9, land(x, z) + 2.2 + k * 0.5, z + (r() - 0.5) * 1.9); d.scale.setScalar(1.55 - k * 0.2 + 0.3 * r()); c.copy(mix('#3d8a3a', '#7fbf4a', r()));
-  }, 6));
+  scene.add(forest({ count: 60, clear: 20, reach: 95, tall: 6, height: land, behind: true }));
   const clouds = [[-15, 24, -100, 17, 2], [15, 33, -130, 22, 5], [-7, 49, -170, 26, 8]].map(([x, y, z, size, seed]) => { const c = cloud({ size, seed }); c.position.set(x, y, z); scene.add(c); return c; });
-  scene.add(sun({ from: [5, 7, 6], strength: 3.0 }), fill('#bfe0ff', '#6b8a3a', 1.1));
 
   const you = astronaut(), measure = ruler({ tall: 2, every: 0.5 }); you.position.x = -0.28; measure.position.set(0.3, 0.04, 0.1); scene.add(you, measure);
   let best = 0;
   return {
-    from: 0, to: at.moon, scene, camera, glow: 0.15,
+    from: 0, to: at.moon, scene, camera, focus: [0, 1, 0], blur: 0.18,
     update(t) {
       const s = t < at.jumpAgain - 0.4 ? t - at.jump : t - at.jumpAgain, h = jumping(you, s, pull.earth);
       best = t < at.jump ? 0 : t < at.jump + airTime(pull.earth) / 2 ? h : highest(pull.earth);                       // the mark stays at the highest point
@@ -58,17 +50,16 @@ function earth() {
 // ---------------------------------------------------------------- the Moon
 function moon() {
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(34, 1, 0.1, 6000);
-  scene.background = new THREE.Color('#02030a'); scene.add(stars());
   const bowls = craters({ count: 420, reach: 230, biggest: 26, smallest: 0.35, clear: 2.2 });
   const land = (x, z) => { const d = Math.hypot(x, z); return bowls(x, z) + smooth(d, 60, 240) * (10 + 26 * rough(x / 80 + 4, z / 80)) + 0.05 * rough(x, z) * smooth(d, 0.8, 3); };
-  scene.add(ground({ radius: 3000, reach: 420, height: land, bump: 1.6, color: (x, z, h) => mix('#5b5a58', '#9b9893', 0.5 + 0.7 * rough(x / 9, z / 9) + h * 0.05) }), stones({ height: land }));
+  scene.add(ground({ radius: 3000, reach: 420, height: land, bump: 1.6, kind: 'rock', size: 1.2, color: (x, z, h) => mix('#5b5a58', '#9b9893', 0.5 + 0.7 * rough(x / 9, z / 9) + h * 0.05) }), stones({ height: land }));
   const from = [7, 5.5, 5];
   const home = planet({ radius: 21, air: '#5aa8ff', airStrength: 1.1, light: from, paint: (x, y, z) => {          // the Earth in the sky: cloud and sea out of noise, not a map
     const white = clamp(2.6 * rough(x * 2.2 + 0.7 * rough(x * 3, y * 6, z * 3), y * 4.4, z * 2.2 + 9, 6) + 0.12) + smooth(Math.abs(y), 0.86, 0.95);
     return (rough(x * 1.7 + 3, y * 1.7, z * 1.7) > 0.09 ? [0.25, 0.34, 0.17] : [0.03, 0.13, 0.36]).map(c => lerp(c, 0.96, clamp(white)));
   } });
   home.position.set(8, 77, -350); home.rotation.set(0.4, 0.6, 0.3);
-  scene.add(home, sun({ from, color: '#fffaf0', strength: 3.6, focus: [0, 2, 0], reach: 9 }), fill('#8fa9d8', '#6d6862', 0.42));
+  scene.add(home); look(scene, 'space', { from, focus: [0, 2, 0], reach: 9, soft: 0.42, below: '#6d6862' });
 
   const you = astronaut(), measure = ruler({ tall: Math.ceil(highest(pull.moon)) + 1 }), leaving = puff({ gravity: pull.moon }), arriving = puff({ gravity: pull.moon, speed: 1.3, seed: 31 });
   you.position.x = leaving.position.x = arriving.position.x = -0.35; measure.position.set(0.42, 0, 0.1); scene.add(you, measure, leaving, arriving);
@@ -99,10 +90,9 @@ const climb = (() => {
 
 function phobos() {
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(34, 1, 0.1, 9000), R = 400;     // the little moon at 1:28: the view from the top is the real one
-  scene.background = new THREE.Color('#02020a'); scene.add(stars({ seed: 8, far: 6000 }));
   const bowls = craters({ count: 620, reach: 520, biggest: 62, smallest: 0.5, clear: 2.4, seed: 21 });
   const land = (x, z) => { const d = Math.hypot(x, z); return bowls(x, z) + smooth(d, 14, 120) * 16 * rough(x / 90, z / 90) + 0.06 * rough(x, z) * smooth(d, 0.8, 3); };
-  scene.add(ground({ radius: R, reach: R * 1.45, rings: 420, around: 460, height: land, bump: 1.6, color: (x, z, h) => mix('#6b5a50', '#b39a86', 0.45 + 0.8 * rough(x / 12, z / 12) + h * 0.025) }));
+  scene.add(ground({ radius: R, reach: R * 1.45, rings: 420, around: 460, height: land, bump: 1.6, kind: 'rock', size: 1.2, color: (x, z, h) => mix('#6b5a50', '#b39a86', 0.45 + 0.8 * rough(x / 12, z / 12) + h * 0.025) }));
   scene.add(stones({ count: 700, biggest: 0.4, color: '#94806f', seed: 14, height: (x, z) => land(x, z) - (x * x + z * z) / (2 * R) }));
   const from = [6, 5, 3.2];
   const mars = planet({ radius: 1300, detail: 2048, air: '#ff9d5c', airStrength: 0.75, relief: 2.5, light: from, paint: (x, y, z) => {
@@ -110,7 +100,7 @@ function phobos() {
     return [[0.83, 0.42], [0.42, 0.22], [0.22, 0.15]].map(([plain, rock]) => clamp(lerp(lerp(plain, rock, dark) * (0.96 + 0.32 * swirl + 0.3 * fine), 0.95, ice)));
   } });
   mars.position.set(-330, 560, -3560); mars.rotation.set(0.35, 2.2, 0.35);
-  const light = sun({ from, color: '#fff4e6', strength: 3.7, reach: 6 }); scene.add(mars, light, fill('#ffb58a', '#5a3a2a', 0.65));
+  const light = look(scene, 'space', { from, reach: 6, above: '#ffb58a', below: '#5a3a2a', soft: 0.65, rim: '#ffb58a' }); scene.add(mars);
 
   const you = astronaut(), leaving = puff({ gravity: pull.phobos, speed: 0.5, color: '#a8907e', count: 130, size: 0.026 }); scene.add(you, leaving);
   const jump = at.phobosJump - at.phobos, up = at.top - at.phobosJump;
